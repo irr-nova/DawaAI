@@ -1,0 +1,185 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DawaAI Visual Medication Plan Schema",
+  "description": "Structure for generating a text-free visual medication plan from an approved prescription.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "plan_id",
+    "prescription_id",
+    "verification_status",
+    "language",
+    "medicines"
+  ],
+  "properties": {
+    "plan_id": {
+      "type": "string"
+    },
+    "prescription_id": {
+      "type": "string"
+    },
+    "verification_status": {
+      "type": "string",
+      "const": "approved"
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "hi",
+        "ta",
+        "mr"
+      ],
+      "description": "Selected language for spoken instructions."
+    },
+    "medicines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/visual_medicine"
+      }
+    },
+    "reminders_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "created_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "visual_medicine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "medicine_id",
+        "medicine_image",
+        "dosage_visual",
+        "time_slots",
+        "food_visual",
+        "audio_instruction"
+      ],
+      "properties": {
+        "medicine_id": {
+          "type": "string",
+          "description": "References the medicine in the approved prescription."
+        },
+        "medicine_image": {
+          "type": ["string", "null"],
+          "description": "Verified medicine package image or approved visual representation."
+        },
+        "dosage_visual": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "icon",
+            "quantity"
+          ],
+          "properties": {
+            "icon": {
+              "type": "string",
+              "description": "Visual identifier for the dosage representation."
+            },
+            "quantity": {
+              "type": ["number", "null"],
+              "exclusiveMinimum": 0
+            },
+            "unit": {
+              "type": ["string", "null"],
+              "description": "Dosage unit, such as tablet, capsule or ml."
+            }
+          }
+        },
+        "time_slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "slot",
+              "icon"
+            ],
+            "properties": {
+              "slot": {
+                "type": "string",
+                "enum": [
+                  "morning",
+                  "afternoon",
+                  "evening",
+                  "night",
+                  "other"
+                ]
+              },
+              "icon": {
+                "type": "string"
+              },
+              "time": {
+                "type": ["string", "null"],
+                "description": "Exact time, only when prescribed or confirmed."
+              }
+            }
+          }
+        },
+        "food_visual": {
+          "type": "string",
+          "enum": [
+            "before_food",
+            "after_food",
+            "with_food",
+            "empty_stomach",
+            "not_specified",
+            "unclear"
+          ]
+        },
+        "audio_instruction": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "language",
+            "audio_url",
+            "text"
+          ],
+          "properties": {
+            "language": {
+              "type": "string",
+              "enum": [
+                "en",
+                "hi",
+                "ta",
+                "mr"
+              ]
+            },
+            "audio_url": {
+              "type": ["string", "null"]
+            },
+            "text": {
+              "type": ["string", "null"],
+              "description": "Internal spoken script. Must never be rendered as text in the patient-facing plan."
+            }
+          }
+        },
+        "reminders": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "enabled",
+              "time"
+            ],
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "time": {
+                "type": ["string", "null"],
+                "description": "Reminder time in HH:MM format, only when confirmed."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

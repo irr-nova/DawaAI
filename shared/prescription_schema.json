@@ -1,0 +1,192 @@
+
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DawaAI Prescription Schema",
+  "description": "Standard structure for prescription information extracted from a doctor's prescription and reviewed before use.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "prescription_id",
+    "extracted_text",
+    "extraction_status",
+    "verification_status",
+    "medicines"
+  ],
+  "properties": {
+    "prescription_id": {
+      "type": "string",
+      "description": "Unique identifier for the prescription."
+    },
+    "patient_id": {
+      "type": ["string", "null"],
+      "description": "Optional patient identifier."
+    },
+    "prescription_image": {
+      "type": ["string", "null"],
+      "description": "Reference to the uploaded prescription image."
+    },
+    "extracted_text": {
+      "type": "string",
+      "description": "Raw text extracted from the prescription using OCR."
+    },
+    "extraction_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "processing",
+        "completed",
+        "failed",
+        "needs_review"
+      ]
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "needs_clarification"
+      ]
+    },
+    "reviewed_by": {
+      "type": ["string", "null"],
+      "description": "Identifier of the caregiver or qualified professional who reviewed the prescription."
+    },
+    "reviewed_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "review_notes": {
+      "type": ["string", "null"]
+    },
+    "medicines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/medicine"
+      }
+    },
+    "created_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "medicine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "medicine_id",
+        "name",
+        "strength",
+        "dosage",
+        "frequency",
+        "time_slots",
+        "food_instruction",
+        "duration",
+        "route",
+        "source_text",
+        "confidence",
+        "uncertainty_flags"
+      ],
+      "properties": {
+        "medicine_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": ["string", "null"]
+        },
+        "strength": {
+          "type": ["string", "null"],
+          "description": "Medicine strength exactly as prescribed, if available."
+        },
+        "dosage": {
+          "type": ["string", "null"],
+          "description": "Prescribed amount per administration, without making assumptions."
+        },
+        "frequency": {
+          "type": ["string", "null"],
+          "description": "Frequency exactly as prescribed, such as twice daily or once daily."
+        },
+        "time_slots": {
+          "type": "array",
+          "description": "Specific administration times explicitly prescribed or confirmed during review.",
+          "items": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "afternoon",
+              "evening",
+              "night",
+              "other"
+            ]
+          }
+        },
+        "time_instructions": {
+          "type": ["string", "null"],
+          "description": "Additional timing instructions from the prescription."
+        },
+        "food_instruction": {
+          "type": "string",
+          "enum": [
+            "before_food",
+            "after_food",
+            "with_food",
+            "empty_stomach",
+            "not_specified",
+            "unclear"
+          ]
+        },
+        "duration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "unit"
+          ],
+          "properties": {
+            "value": {
+              "type": ["number", "null"],
+              "exclusiveMinimum": 0
+            },
+            "unit": {
+              "type": "string",
+              "enum": [
+                "days",
+                "weeks",
+                "months",
+                "other",
+                "not_specified",
+                "unclear"
+              ]
+            }
+          }
+        },
+        "route": {
+          "type": ["string", "null"],
+          "description": "Route of administration exactly as prescribed."
+        },
+        "source_text": {
+          "type": "string",
+          "description": "Original prescription text corresponding to this medicine."
+        },
+        "confidence": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Overall extraction confidence."
+        },
+        "uncertainty_flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Fields requiring manual review or clarification."
+        }
+      }
+    }
+  }
+}
