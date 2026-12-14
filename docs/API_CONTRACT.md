@@ -1,304 +1,271 @@
-
 # DawaAI - API Contract
 
-Version: 1.0
+Version: 1.1
 
-## 1. Overview
+## 1. Purpose
 
-This document defines the API communication between the DawaAI frontend, backend, OCR engine, visual-voice module, and reminder system.
+This document defines the API interfaces used by the DawaAI modules. The backend is the source of truth for prescription records, verification status and reminder records.
 
-Backend: Python + FastAPI
+Base URL during local development: `http://localhost:8000`
 
-All API endpoints use JSON unless otherwise specified.
+FastAPI interactive documentation: `http://localhost:8000/docs`
 
-Base URL during local development:
+All IDs are strings. Dates and timestamps use ISO 8601. Language codes are `en`, `hi`, `ta` and `mr`.
 
-http://localhost:8000
+## 2. Common rules
 
-Interactive API documentation:
-
-http://localhost:8000/docs
-
-## 2. Common conventions
-
-- All IDs are strings.
-- Dates and timestamps use ISO 8601 format.
-- Time values use 24-hour HH:MM format.
-- Missing or uncertain prescription values must remain null or be explicitly flagged.
-- The backend is the source of truth for prescription verification.
-- No patient-facing medication plan can be generated from an unapproved prescription.
+1. The backend is the source of truth for prescription verification.
+2. No patient-facing medication plan or active reminder may be generated from an unapproved prescription.
+3. Missing or uncertain prescription values must remain `null` or be explicitly flagged. Do not guess.
+4. Medication periods use the shared values `morning`, `afternoon`, `evening`, `night` and `other`.
+5. A medication period is not an exact clock time. Do not convert it into an assumed `HH:MM` value.
+6. Exact clock times may be stored or displayed only if explicitly prescribed or confirmed during review. Exact clock times are not required by the v1 reminder API.
+7. All modules must follow the shared JSON schemas in `shared/`.
+8. The backend must validate approval and permissions independently of frontend behaviour.
 
 ## 3. Prescription endpoints
 
 ### 3.1 Upload prescription
 
-POST /prescriptions/upload
+`POST /prescriptions/upload`
 
-Purpose:
-Upload a prescription image.
+Content type: `multipart/form-data`
 
 Request:
-Content-Type: multipart/form-data
-
-Fields:
-- file: Prescription image
-- patient_id: Optional patient identifier
+- `file`: prescription image
+- `patient_id`: optional patient identifier
 
 Response:
-
+```json
 {
   "prescription_id": "rx_001",
   "extraction_status": "pending",
-  "verification_status": "pending",
-  "message": "Prescription uploaded successfully."
+  "verification_status": "pending"
 }
+```
 
-### 3.2 Extract prescription information
+### 3.2 Extract prescription
 
-POST /prescriptions/{prescription_id}/extract
+`POST /prescriptions/{prescription_id}/extract`
 
-Purpose:
-Process the uploaded image using image preprocessing, OCR, and Gemini structured extraction.
+Runs OCR and Gemini-assisted structuring. The returned medicine records must follow `shared/prescription_schema.json`.
 
-Response:
-
-{
-  "prescription_id": "rx_001",
-  "extraction_status": "completed",
-  "verification_status": "pending",
-  "medicines": []
-}
-
-The extracted medicine objects must follow shared/prescription_schema.json.
+Unclear or missing medicine details must not be guessed. They must remain unavailable or be flagged for review.
 
 ### 3.3 Retrieve prescription
 
-GET /prescriptions/{prescription_id}
+`GET /prescriptions/{prescription_id}`
 
-Purpose:
-Retrieve the complete prescription record, including extracted information and verification status.
-
-Response:
-Prescription object following shared/prescription_schema.json.
+Returns the prescription record following `shared/prescription_schema.json`.
 
 ### 3.4 Verify prescription
 
-PUT /prescriptions/{prescription_id}/verify
+`PUT /prescriptions/{prescription_id}/verify`
 
-Purpose:
-Allow a caregiver or qualified professional to review and approve, reject, or request clarification.
+Caregiver/professional verification request. The backend validates and persists the review.
 
-Request:
+Request fields:
+- `verification_status`: `approved`, `rejected` or `needs_clarification`
+- `reviewed_by`
+- `review_notes`
+- reviewed medicine information, including any corrections and confirmed broad `time_slots`
 
-{
-  "verification_status": "approved",
-  "reviewed_by": "caregiver_001",
-  "review_notes": null,
-  "medicines": []
-}
+A broad time slot such as `morning` or `night` is sufficient for the v1 visual plan and reminder workflow. Do not require a precise clock time. Do not invent one.
 
-The medicines field contains the reviewed medicine entries.
+Only a caregiver or qualified professional with the required permission may approve a prescription.
 
-Allowed verification statuses:
-- approved
-- rejected
-- needs_clarification
+### 3.5 Generate visual medication plan
 
-Response:
+`GET /prescriptions/{prescription_id}/visual-plan?language=en`
 
-{
-  "prescription_id": "rx_001",
-  "verification_status": "approved",
-  "message": "Prescription review completed."
-}
-
-The backend must validate the review and persist the changes.
-
-## 4. Visual medication plan endpoints
-
-### 4.1 Generate visual plan
-
-GET /prescriptions/{prescription_id}/visual-plan?language=en
-
-Purpose:
-Generate or retrieve the patient-facing visual medication plan.
-
-Supported languages:
-- en: English
-- hi: Hindi
-- ta: Tamil
-- mr: Marathi
+Supported languages: `en`, `hi`, `ta`, `mr`.
 
 Requirements:
 - Prescription must be approved.
-- Plan must follow shared/visual_plan_schema.json.
-- Patient-facing interface must contain no written text.
-- Audio scripts may be stored internally but must not appear as visible patient text.
+- Response must follow `shared/visual_plan_schema.json`.
+- Patient-facing plan must contain no written text.
+- Audio scripts may be stored internally but must never be displayed as patient-facing text.
 - Unknown information must not be guessed.
 
-Response:
-Visual plan object following shared/visual_plan_schema.json.
+Returns `403` if the prescription is not approved.
 
-If the prescription is not approved, return HTTP 403.
+## 4. Audio endpoint
 
-## 5. Audio endpoints
+### 4.1 Generate audio
 
-### 5.1 Generate audio instructions
+`POST /audio/generate`
 
-POST /audio/generate
-
-Purpose:
-Generate spoken medication instructions using ElevenLabs or the configured fallback TTS engine.
+Generates spoken instructions only from reviewed and approved information.
 
 Request:
-
+```json
 {
   "prescription_id": "rx_001",
   "medicine_id": "med_001",
-  "language": "ta",
-  "text": "Approved spoken instruction."
+  "language": "en",
+  "text": "Internal spoken instruction generated from approved information."
 }
+```
 
 Response:
-
+```json
 {
-  "medicine_id": "med_001",
-  "language": "ta",
-  "audio_url": "/audio/rx_001/med_001.mp3"
+  "audio_url": "https://example.invalid/audio/rx_001_med_001_en.mp3"
 }
+```
 
-Audio must be generated only from reviewed and approved medication information.
+The example URL is illustrative. The actual audio provider/storage URL is returned by the implementation. The script must not contain unverified dosage or timing assumptions.
 
-## 6. Medicine identification endpoint (optional)
+## 5. Optional medicine identification endpoint
 
-POST /medicines/identify
+### 5.1 Identify medicine package
 
-Purpose:
-Match a photographed medicine package against a known medicine catalogue.
+`POST /medicines/identify`
+
+Accepts a medicine package image and may return catalogue matching suggestions.
+
+This endpoint is optional. Its output:
+- is only a catalogue matching suggestion;
+- must not determine dosage, frequency or timing;
+- must not override the caregiver/professional-approved prescription;
+- must not be treated as verification of loose tablets.
+
+## 6. Reminder endpoints
+
+The v1 reminder module is slot-based. It associates a reminder with a broad medication period (for example, morning or night), not an exact clock time.
+
+The v1 scope provides in-app reminder entries that can be viewed and marked by the patient/caregiver. It does not promise push notifications, alarms at a particular clock time, automatic recurrence, missed-dose recommendations or timezone scheduling. Those can be specified in a later version if the team chooses to implement them.
+
+### 6.1 Create reminder
+
+`POST /reminders`
+
+Creates a reminder for a medicine in an approved prescription.
 
 Request:
-Content-Type: multipart/form-data
+```json
+{
+  "prescription_id": "rx_001",
+  "medicine_id": "med_001",
+  "slot": "morning",
+  "enabled": true
+}
+```
 
-Fields:
-- file: Medicine package image
+Rules:
+- The prescription must exist and have `verification_status: "approved"`.
+- The `medicine_id` must belong to that prescription.
+- The requested `slot` must be present in that medicine's reviewed `time_slots`.
+- `slot` must be one of `morning`, `afternoon`, `evening`, `night` or `other`.
+- Do not create a reminder from `frequency` alone.
+- Do not convert the slot to a guessed clock time.
+- The backend must enforce these rules.
+
+Response (`201 Created`):
+```json
+{
+  "reminder_id": "rem_001",
+  "prescription_id": "rx_001",
+  "medicine_id": "med_001",
+  "slot": "morning",
+  "enabled": true,
+  "status": "pending"
+}
+```
+
+### 6.2 Retrieve reminders for a patient
+
+`GET /reminders/{patient_id}`
+
+Returns reminder records associated with the patient.
 
 Response:
-
+```json
 {
-  "matches": [
+  "patient_id": "patient_001",
+  "reminders": [
     {
-      "catalogue_id": "catalogue_001",
-      "medicine_name": "Example medicine",
-      "confidence": 0.91
+      "reminder_id": "rem_001",
+      "prescription_id": "rx_001",
+      "medicine_id": "med_001",
+      "slot": "morning",
+      "enabled": true,
+      "status": "pending"
     }
   ]
 }
+```
 
-Important:
-- This feature is optional.
-- Identification is a catalogue matching aid, not medical verification.
-- It must never independently determine dosage or administration instructions.
-- A package match must not override the approved prescription.
+The `slot` is a broad period, not a clock time. Disabled reminders may be returned with `enabled: false`; clients must not present them as active reminders.
 
-## 7. Reminder endpoints
+### 6.3 Update reminder status
 
-### 7.1 Create reminders
-
-POST /reminders
-
-Purpose:
-Create reminders for an approved medication schedule.
+`PUT /reminders/{reminder_id}/status`
 
 Request:
-
-{
-  "prescription_id": "rx_001",
-  "medicine_id": "med_001",
-  "time": "08:00",
-  "enabled": true
-}
-
-Response:
-
-{
-  "reminder_id": "rem_001",
-  "status": "created"
-}
-
-Only confirmed medication times may be used.
-
-### 7.2 Retrieve reminders
-
-GET /reminders/{patient_id}
-
-Purpose:
-Retrieve reminders associated with a patient.
-
-Response:
-
-{
-  "patient_id": "patient_001",
-  "reminders": []
-}
-
-### 7.3 Update reminder status
-
-PUT /reminders/{reminder_id}/status
-
-Purpose:
-Record whether a patient has completed a medication reminder.
-
-Request:
-
+```json
 {
   "status": "completed"
 }
+```
 
 Allowed statuses:
-- pending
-- completed
-- skipped
+- `pending`
+- `completed`
+- `skipped`
 
 Response:
-
+```json
 {
   "reminder_id": "rem_001",
   "status": "completed"
 }
+```
 
-## 8. Error handling
+This endpoint records the current status of the reminder record. The v1 contract does not define a dose history, automatic status reset, recurrence or missed-dose handling. Do not infer that a completed status applies to future occurrences.
 
-Use standard HTTP status codes.
+## 7. Error handling
 
-- 200: Successful request
-- 201: Resource created
-- 400: Invalid request
-- 401: Authentication required
-- 403: Operation not permitted, including unapproved prescription access
-- 404: Resource not found
-- 422: Validation error
-- 500: Internal server error
+Use standard HTTP status codes:
 
-Example error response:
+| Code | Meaning |
+|---|---|
+| 200 | Successful request |
+| 201 | Resource created |
+| 400 | Invalid request or business-rule violation |
+| 401 | Authentication required |
+| 403 | Operation not permitted, including access to an unapproved prescription |
+| 404 | Resource not found |
+| 422 | Request validation error |
+| 500 | Internal server error |
 
+Example:
+```json
 {
-  "detail": "Prescription must be approved before generating a visual plan."
+  "detail": "Prescription must be approved before creating a reminder."
 }
+```
 
-## 9. Integration rules
+Recommended reminder validation:
+- `400` or `403` when the prescription is not approved or the medicine/slot is not eligible, according to the backend's consistent error policy.
+- `404` when the prescription, medicine or reminder does not exist.
+- `422` when the request body has an invalid field or slot value.
 
-1. Frontend communicates with the backend through API endpoints.
-2. OCR engine returns structured extraction data to the backend.
-3. Backend validates and stores prescription information.
-4. Caregiver verification must happen before plan generation.
-5. Visual-voice module receives only approved prescription data.
-6. Reminder module uses confirmed medication schedules.
-7. All modules must follow the shared JSON schemas.
-8. API keys and credentials must remain in environment variables.
-9. The backend must validate permissions and approval status independently of frontend checks.
+The backend team should use one consistent status-code policy for these cases and document it in the implementation.
 
-## 10. Shared references
+## 8. Integration rules
 
-- shared/prescription_schema.json
-- shared/visual_plan_schema.json
-- docs/INTEGRATION.md
+1. Frontend communicates with the backend through the endpoints in this document.
+2. OCR returns structured extraction data to the backend.
+3. Backend validates and stores prescriptions.
+4. Caregiver/professional verification is required before generating a patient plan or creating reminders.
+5. Visual-voice receives only approved prescription data.
+6. Reminder logic uses reviewed broad `time_slots` and never invents exact clock times.
+7. All modules follow the shared JSON schemas.
+8. API keys must be stored in environment variables.
+9. Backend independently validates permissions and approval; frontend checks alone are insufficient.
+10. Member 5 owns reminder business logic and its tests; Member 3 owns the main FastAPI application, API routing, persistence and backend-level authorization. They must agree on the service interface before integration.
+
+## 9. Versioning and change control
+
+This is the v1.1 contract. Shared API fields and behaviour must not be changed independently by individual modules. Proposed changes must be discussed by the team and reflected in the API contract and relevant schemas before implementation.
