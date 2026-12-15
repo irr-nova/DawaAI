@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: dawaai-backup-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DAWAAI_DATA_DIR
+        value: /tmp/dawaai-data
+      - key: PYTHONUNBUFFERED
+        value: "1"
+
