@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>DawaAI</title>
+<meta name="claude:search" content="DawaAI is a prescription helper for patients who cannot read. Upload or load a demo prescription, have a professional approve it, then see a text-free picture medication plan with spoken instructions in English, Hindi, Tamil and Marathi, reminders and an adherence dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f7f6;--sf:#fff;--tx:#10262b;--mu:#4d6469;--ac:#0b6b6f;--ln:#c9d8d6;--ok:#1b8a4b;--bad:#c0392b;--warn:#b7791f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1d20;--sf:#15292d;--tx:#e8f2f1;--mu:#9bb4b7;--ac:#4fc3c7;--ln:#2a4448}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;background:var(--sf);border-bottom:2px solid var(--ln);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+h1{margin:0 12px 0 0;font-size:22px;color:var(--ac)}h2{font-size:18px;margin:0 0 8px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button,select,input{font:inherit;color:var(--tx)}
+button{min-height:44px;padding:8px 14px;border-radius:10px;border:2px solid var(--ln);background:var(--sf);cursor:pointer}
+button.on,button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}button:disabled{opacity:.45;cursor:not-allowed}
+button.bad{border-color:var(--bad);color:var(--bad)}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.card{background:var(--sf);border:2px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.note{background:#fff6dd;color:#5b4300;border:1px solid #e5c76b;border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:12px}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--ln);padding:6px;text-align:left;font-size:14px}
+input,select{padding:6px 8px;border:2px solid var(--ln);border-radius:8px;background:var(--sf);min-height:38px}input[type=number]{width:70px}
+.mu{color:var(--mu);font-size:14px}img.prev{max-width:100%;max-height:260px;border-radius:10px;border:2px solid var(--ln)}
+pre{white-space:pre-wrap;background:var(--bg);padding:8px;border-radius:8px;font-size:13px}
+.err{color:var(--bad)}.okc{color:var(--ok)}input[type=checkbox]{min-height:0;width:18px;height:18px;padding:0}label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.cb{display:flex;flex-wrap:wrap;gap:4px 12px;min-width:150px}
+/* patient plan: icons only */
+.plan{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.pc{border:5px solid var(--c);border-radius:22px;padding:14px;background:var(--sf);display:flex;flex-direction:column;gap:12px;align-items:center}
+.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.slots,.fd,.cal{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.pc svg{width:64px;height:64px}.pills svg{width:72px;height:50px}
+.large .pc svg{width:104px;height:104px}.large .pills svg{width:120px;height:80px}.large .plan{gap:28px;grid-template-columns:1fr}.large .ctl button{min-width:90px;min-height:80px}
+.simple .plan{grid-template-columns:1fr;max-width:560px;margin:auto}.simple .pc svg{width:110px;height:110px}.simple .pills svg{width:130px;height:90px}
+.ctl{display:flex;gap:10px;justify-content:center}.ctl button{min-width:64px;min-height:64px;padding:6px}.ctl svg{width:34px!important;height:34px!important}.large .ctl svg{width:56px!important;height:56px!important}
+.dots{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:260px}.dots i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.unk{opacity:.8}.occ{display:flex;gap:10px;align-items:center;justify-content:space-between;border:4px solid var(--c);border-radius:18px;padding:10px;margin-bottom:10px;background:var(--sf)}
+.occ svg{width:56px;height:56px}.occ button svg{width:44px;height:44px}.done{opacity:.55}
+.bar{height:18px;background:var(--ln);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+#alert{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:20}#alert .box{background:var(--sf);padding:24px;border-radius:24px;text-align:center;max-width:90%}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style></head><body>
+<header><h1>DawaAI</h1><nav id="nav"></nav></header>
+<main id="app"></main>
+<div id="alert"><div class="box" id="abox"></div></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-sun" viewBox="0 0 64 64"><circle cx="32" cy="38" r="12" fill="#f6b800"/><g stroke="#f6b800" stroke-width="4" stroke-linecap="round"><path d="M32 12v6M12 38h6M46 38h6M18 24l4 4M46 24l-4 4"/></g><path d="M6 54h52" stroke="#888" stroke-width="3"/></symbol>
+<symbol id="i-noon" viewBox="0 0 64 64"><circle cx="32" cy="32" r="13" fill="#ff8a00"/><g stroke="#ff8a00" stroke-width="4" stroke-linecap="round"><path d="M32 6v7M32 51v7M6 32h7M51 32h7M14 14l5 5M45 45l5 5M50 14l-5 5M19 45l-5 5"/></g></symbol>
+<symbol id="i-eve" viewBox="0 0 64 64"><path d="M14 46a18 18 0 0 1 36 0z" fill="#e2562b"/><path d="M4 52h56M10 58h44" stroke="#7b3fa0" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="i-moon" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1d2a6b"/><path d="M40 12a20 20 0 1 0 12 30A16 16 0 0 1 40 12z" fill="#ffe27a"/><circle cx="14" cy="14" r="2" fill="#fff"/><circle cx="50" cy="52" r="2" fill="#fff"/></symbol>
+<symbol id="i-q" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#888" stroke-width="4" stroke-dasharray="6 5"/><path d="M23 25a9 9 0 1 1 13 8c-3 2-4 4-4 7" fill="none" stroke="#888" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="50" r="3" fill="#888"/></symbol>
+<symbol id="i-cal" viewBox="0 0 64 64"><rect x="6" y="12" width="52" height="46" rx="6" fill="#fff" stroke="#444" stroke-width="3"/><rect x="6" y="12" width="52" height="14" fill="#c0392b"/><path d="M18 6v10M46 6v10" stroke="#444" stroke-width="4" stroke-linecap="round"/><g fill="#999"><circle cx="20" cy="36" r="3"/><circle cx="32" cy="36" r="3"/><circle cx="44" cy="36" r="3"/><circle cx="20" cy="48" r="3"/><circle cx="32" cy="48" r="3"/></g></symbol>
+<symbol id="i-plate" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#fff" stroke="#555" stroke-width="3"/><circle cx="32" cy="32" r="16" fill="#ffe9c7" stroke="#d9a441" stroke-width="2"/><path d="M26 28q6-6 12 0M26 36q6 6 12 0" stroke="#4a9d4a" stroke-width="3" fill="none"/></symbol>
+<symbol id="i-play" viewBox="0 0 64 64"><path d="M18 10l36 22-36 22z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 64 64"><path d="M16 10h12v44H16zM36 10h12v44H36z" fill="currentColor"/></symbol>
+<symbol id="i-redo" viewBox="0 0 64 64"><path d="M52 32a20 20 0 1 1-6-14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M52 6v16H36z" fill="currentColor"/></symbol>
+<symbol id="i-prev" viewBox="0 0 64 64"><path d="M42 8L16 32l26 24z" fill="currentColor"/></symbol>
+<symbol id="i-next" viewBox="0 0 64 64"><path d="M22 8l26 24-26 24z" fill="currentColor"/></symbol>
+<symbol id="i-ok" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#1b8a4b"/><path d="M18 33l10 10 19-21" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-no" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#888"/><path d="M20 20l24 24M44 20L20 44" stroke="#fff" stroke-width="7" stroke-linecap="round"/></symbol>
+<symbol id="i-clock" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#fff" stroke="#444" stroke-width="4"/><path d="M32 16v17l11 6" stroke="#444" stroke-width="5" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-bell" viewBox="0 0 64 64"><path d="M32 6a16 16 0 0 0-16 16v14l-6 8h44l-6-8V22A16 16 0 0 0 32 6z" fill="#f6b800"/><circle cx="32" cy="54" r="5" fill="#f6b800"/></symbol>
+</defs></svg>
+<script>
+const COL=['#d33f49','#2a7de1','#7b3fa0','#e08a00','#1b8a4b','#0b6b6f'];
+const SL=['morning','afternoon','evening','night'],SI={morning:'i-sun',afternoon:'i-noon',evening:'i-eve',night:'i-moon'};
+const DEF_T={morning:'08:00',afternoon:'13:00',evening:'18:00',night:'21:00'};
+const TZ=Intl.DateTimeFormat().resolvedOptions().timeZone;
+const S={tab:'upload',rx:null,lang:'en',mode:'standard',rec:null,final:null,fb:{icon_visibility:'clear',layout_difficulty:'comfortable'},times:{...DEF_T},rems:[],occ:[],cur:0,msg:'',err:'',alerted:{},speaking:false};
+try{const s=JSON.parse(localStorage.getItem('dawaai')||'null');if(s)Object.assign(S,s,{msg:'',err:'',speaking:false})}catch(e){}
+function save(){try{const rx=S.rx&&!S.rx.demo?{...S.rx,img:undefined}:S.rx;localStorage.setItem('dawaai',JSON.stringify({...S,rx,msg:'',err:'',storeWarn:0}));S.storeWarn=0}catch(e){S.storeWarn=1}}
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ico=(id,st='')=>`<svg ${st} aria-hidden="true"><use href="#${id}"/></svg>`;
+/* ---- baseline recommendation (same rules as backend baseline) ---- */
+function recommend(f){if(['too_crowded','difficult_to_follow'].includes(f.layout_difficulty))return'simplified';if(f.icon_visibility==='too_small')return'large-icons';if(f.icon_visibility==='unclear')return'simplified';return'standard'}
+/* ---- demo data (SYNTHETIC) ---- */
+const DEMO_OCR="SYNTHETIC DEMO PRESCRIPTION (not a real patient)\n1) Medicine A  1 tab  morning & night  after food  x 5 days\n2) Medicine B  2 caps  afternoon  before food  x 7 days\n3) Medicine C  1 tab  OD  ?? (duration unclear)";
+function demoImg(){const s=`<svg xmlns='http://www.w3.org/2000/svg' width='420' height='260'><rect width='420' height='260' fill='#fffdf4'/><text x='16' y='30' font-family='sans-serif' font-size='16' fill='#c0392b'>SYNTHETIC DEMO - not a real prescription</text>${DEMO_OCR.split('\n').slice(1).map((l,i)=>`<text x='16' y='${80+i*40}' font-family='monospace' font-size='15' fill='#223'>${l.replace(/&/g,'and')}</text>`).join('')}</svg>`;return'data:image/svg+xml;utf8,'+encodeURIComponent(s)}
+function demoMeds(){return[
+{name:'Medicine A',qty:1,unit:'tablet',slots:['morning','night'],food:'after',days:5,unres:{},conf:.95},
+{name:'Medicine B',qty:2,unit:'capsule',slots:['afternoon'],food:'before',days:7,unres:{},conf:.9},
+{name:'Medicine C',qty:1,unit:'tablet',slots:[],food:null,days:null,unres:{slots:1,food:1,days:1},conf:.4}]}
+/* ---- extraction (client-side simulation; real OCR needs backend) ---- */
+function process(img,demo){S.rx={id:'rx-'+Date.now(),img,demo,ocr:DEMO_OCR,status:'pending',meds:demoMeds(),source:demo?'synthetic demo data':'uploaded image - OCR NOT run in this demo; synthetic extraction shown'};
+S.rems=[];S.occ=[];S.cur=0;S.msg='Prescription processed (simulated). Go to Professional to verify.';save()}
+/*TESTABLE-START*/
+function validateFile(f){if(!f)return'No file selected.';if(!/^image\/(jpeg|png)$/.test(f.type))return'Only JPG, JPEG or PNG files are allowed (PDF and HEIC are not supported yet).';if(!f.size)return'The file is empty.';if(f.size>8e6)return'File is larger than 8 MB.';return''}
+function mapMeds(v){if(!v||typeof v!=='object'||!Array.isArray(v.medicines))throw{code:'bad_response',message:'the AI response had no medicines list'};
+return v.medicines.map(x=>{x=x||{};const m={name:String(x.medicine_name||''),qty:Number.isFinite(x.dosage_quantity)?x.dosage_quantity:null,unit:['tablet','capsule'].includes(x.dosage_unit)?x.dosage_unit:null,slots:(Array.isArray(x.time_slots)?x.time_slots:[]).filter(s=>SL.includes(s)),food:x.food_instruction==='before_food'?'before':x.food_instruction==='after_food'?'after':null,days:Number.isFinite(x.duration_days)?x.duration_days:null,unres:{},conf:Math.min(1,Math.max(0,+x.confidence||0))};
+if(m.qty===null||!m.unit)m.unres.qty=1;if(!m.slots.length)m.unres.slots=1;if(!m.food)m.unres.food=1;if(m.days===null)m.unres.days=1;return m})}
+function classifyError(e){const c=e&&e.code;if(c==='unavailable')return'The OCR server could not be reached. Start it (uvicorn server:app) and open the page at http://localhost:8000. The image was kept but not read.';
+if(c==='noimg')return'The AI reading service does not accept images here. The image was kept but not read.';if(c==='not_granted')return'Permission to read the image was declined. The image was kept but not read.';
+if(c==='bad_response')return'The AI returned an unusable answer ('+e.message+'). The image was kept but not read.';return'Reading failed ('+((e&&(e.message||e.code))||'unknown error')+'). The image was kept but not read.'}
+const PROMPT=`You are reading a photo of a medical prescription (printed or handwritten). Return ONLY JSON: {"ocr_text":"all text you can read, line by line","medicines":[{"medicine_name":string,"dosage_quantity":number|null,"dosage_unit":"tablet"|"capsule"|null,"time_slots":["morning"|"afternoon"|"evening"|"night"],"food_instruction":"before_food"|"after_food"|null,"duration_days":number|null,"confidence":0-1}]}. Rules: copy medicine names exactly as written; if a name is illegible use your best reading with confidence below 0.5. Never invent or assume a dose, a duration or a food rule. Include strength in medicine_name when written (e.g. Paracetamol 500mg). Map explicit patterns: 1-0-1 = morning and night, 1-1-1 = morning, afternoon and night, 0-0-1 = night, 1-0-0 = morning; dosage_quantity is the units per intake (1-0-1 means 1). Tab/Tablet = tablet, Cap = capsule. AC = before_food, PC = after_food. duration like x5d or 5 days = 5. Do NOT infer slots from words like twice daily, BD, OD or TDS; leave time_slots empty for those. Use null when unclear.`;
+async function extract(f){const rx=S.rx;try{let resp;try{const fd=new FormData();fd.append('file',f);resp=await fetch('/api/ocr',{method:'POST',body:fd})}catch(_){throw{code:'unavailable'}}
+if(!resp.ok){let d='';try{d=(await resp.json()).detail}catch(_){}throw{code:'api',message:d||('server error '+resp.status)}}const v=await resp.json();if(S.rx!==rx)return;const meds=mapMeds(v);rx.meds=meds;rx.ocr=String(v.ocr_text||'');rx.ocrError='';
+if(!rx.ocr.trim()){rx.ocr=null;rx.ocrError='No text could be recognised in the image. Try a clearer, well-lit photo.'}
+rx.source='read from your image by Gemini; not verified yet';S.msg=meds.length?'Read '+meds.length+' medicine(s). Open Professional to verify every field.':'No medicines were found in the image. Try a clearer photo or add them manually in Professional.'}
+catch(e){if(S.rx!==rx)return;rx.ocr=null;rx.ocrError=classifyError(e);rx.source='extraction failed - original image kept';S.err=rx.ocrError+' Add medicines manually in Professional.'}
+save();render()}
+/*TESTABLE-END*/
+function thumb(src,cb){const i=new Image();i.onload=()=>{try{const k=Math.min(1,1200/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))}catch(e){cb(null)}};i.onerror=()=>cb(null);i.src=src}
+function fileSel(f){S.err='';const bad=validateFile(f);if(bad){S.err=bad;return render()}
+const r=new FileReader();r.onerror=()=>{S.err='The browser could not read this file.';render()};
+r.onload=()=>{const rx={id:'rx-'+Date.now(),img:r.result,prev:null,demo:false,ocr:null,ocrError:'',status:'pending',meds:[],source:'uploaded image - reading...'};S.rx=rx;S.rems=[];S.occ=[];S.cur=0;S.msg='Reading the prescription...';save();render();thumb(r.result,t=>{if(S.rx===rx){rx.prev=t;save();render()}});extract(f)};r.readAsDataURL(f)}
+/* ---- speech ---- */
+const T={en:{c:'en-IN',m:i=>`Medicine ${i}.`,q:(n,u)=>`Take ${n} ${u}${n>1?'s':''}.`,u:{tablet:'tablet',capsule:'capsule'},s:{morning:'in the morning',afternoon:'in the afternoon',evening:'in the evening',night:'at night'},f:{before:'Before food.',after:'After food.'},d:d=>`For ${d} days.`,x:'Some details are not confirmed. Please ask your doctor.'},
+hi:{c:'hi-IN',m:i=>`दवा ${i}।`,q:(n,u)=>`${n} ${u} लें।`,u:{tablet:'गोली',capsule:'कैप्सूल'},s:{morning:'सुबह',afternoon:'दोपहर',evening:'शाम',night:'रात'},f:{before:'खाने से पहले।',after:'खाने के बाद।'},d:d=>`${d} दिन तक।`,x:'कुछ जानकारी पक्की नहीं है। कृपया डॉक्टर से पूछें।'},
+ta:{c:'ta-IN',m:i=>`மருந்து ${i}.`,q:(n,u)=>`${n} ${u} எடுக்கவும்.`,u:{tablet:'மாத்திரை',capsule:'காப்ஸ்யூல்'},s:{morning:'காலை',afternoon:'மதியம்',evening:'மாலை',night:'இரவு'},f:{before:'உணவுக்கு முன்.',after:'உணவுக்குப் பின்.'},d:d=>`${d} நாட்கள்.`,x:'சில தகவல்கள் உறுதிப்படுத்தப்படவில்லை. மருத்துவரிடம் கேளுங்கள்.'},
+mr:{c:'mr-IN',m:i=>`औषध ${i}.`,q:(n,u)=>`${n} ${u} घ्या.`,u:{tablet:'गोळी',capsule:'कॅप्सूल'},s:{morning:'सकाळी',afternoon:'दुपारी',evening:'संध्याकाळी',night:'रात्री'},f:{before:'जेवणापूर्वी.',after:'जेवणानंतर.'},d:d=>`${d} दिवस.`,x:'काही माहिती निश्चित नाही. कृपया डॉक्टरांना विचारा.'}};
+const ok=(m,k)=>!m.unres[k];
+const PU=()=>S.lang==='en'?'.':'।';
+function medLine(m,withSlot){const t=T[S.lang],p=[m.name.trim()+PU()];let bad=0;
+if(m.qty&&ok(m,'qty')&&m.unit)p.push(t.q(m.qty,t.u[m.unit]));else bad=1;
+if(withSlot){if(m.slots.length&&ok(m,'slots'))p.push(m.slots.map(s=>t.s[s]).join(', ')+PU());else bad=1}
+if(m.food&&ok(m,'food'))p.push(t.f[m.food]);else bad=1;
+if(m.days&&ok(m,'days'))p.push(t.d(m.days));else bad=1;
+if(bad)p.push(t.x);return p}
+function script(m,i){return medLine(m,true)}
+function schedule(ms){const t=T[S.lang],L=[];SL.forEach(s=>{const g=ms.filter(m=>m.slots.includes(s)&&ok(m,'slots'));if(g.length){L.push(t.s[s]+PU());g.forEach(m=>L.push(...medLine(m,false)))}});
+ms.filter(m=>!m.slots.length||!ok(m,'slots')).forEach(m=>L.push(...medLine(m,true)));return L}
+function speak(lines){if(!('speechSynthesis' in window)){S.err='Speech is not supported in this browser.';return render()}
+speechSynthesis.cancel();const t=T[S.lang];const vs=speechSynthesis.getVoices();const v=vs.find(v=>v.lang.replace('_','-').startsWith(t.c.slice(0,2)));
+lines.forEach((l,k)=>{const u=new SpeechSynthesisUtterance(l);u.lang=t.c;if(v)u.voice=v;if(k===lines.length-1)u.onend=()=>{S.speaking=false};speechSynthesis.speak(u)});S.speaking=true;S._last=lines;
+if(!v){S.msg='No '+t.c+' voice is installed on this device; the browser default voice may mispronounce.'}}
+function approvedMeds(){return S.rx&&S.rx.status==='approved'?S.rx.meds:[]}
+/* ---- plan ---- */
+function pill(m,c){return m.unit==='capsule'?`<svg viewBox="0 0 72 50"><g transform="rotate(-20 36 25)"><rect x="6" y="14" width="60" height="22" rx="11" fill="#fff" stroke="#333" stroke-width="3"/><path d="M36 14h19a11 11 0 0 1 0 22H36z" fill="${c}"/></g></svg>`:`<svg viewBox="0 0 72 50"><ellipse cx="36" cy="25" rx="26" ry="17" fill="${c}" stroke="#333" stroke-width="3"/><path d="M14 25h44" stroke="#fff" stroke-width="3"/></svg>`}
+function foodIcon(m,c){const b=m.food==='before';return`<svg viewBox="0 0 150 64" style="width:150px!important"><g transform="translate(${b?4:86})"><ellipse cx="30" cy="32" rx="26" ry="16" fill="${c}" stroke="#333" stroke-width="3"/></g><use href="#i-plate" x="${b?86:4}" y="0" width="60" height="64"/><path d="M${b?70:62} 32h${b?12:-14}" stroke="#333" stroke-width="4" stroke-linecap="round"/></svg>`}
+function planCard(m,i){const c=COL[i%COL.length];const r=k=>m[k]!==null&&m[k]!==''&&!(Array.isArray(m[k])&&!m[k].length)&&ok(m,k);
+const q=m.qty&&ok(m,'qty')?`<div class="pills">${Array.from({length:Math.min(m.qty,8)},()=>pill(m,c)).join('')}</div>`:`<div class="pills unk">${ico('i-q')}</div>`;
+const sl=r('slots')?m.slots.map(s=>ico(SI[s])).join(''):ico('i-q','class="unk"');
+const fd=r('food')?foodIcon(m,c):ico('i-q','class="unk"');
+const n=m.days&&ok(m,'days')?`<div class="cal">${ico('i-cal')}<div class="dots">${Array.from({length:Math.min(m.days,21)},()=>'<i></i>').join('')}${m.days>21?'<i style="opacity:.4"></i><i style="opacity:.4"></i>':''}</div></div>`:`<div class="cal unk">${ico('i-cal')}${ico('i-q')}</div>`;
+return`<div class="pc" style="--c:${c}">${q}<div class="slots">${sl}</div><div class="fd">${fd}</div>${n}<div class="ctl"><button data-a="spk" data-i="${i}" aria-label="play">${ico('i-play')}</button><button data-a="pause" aria-label="pause">${ico('i-pause')}</button><button data-a="redo" data-i="${i}" aria-label="replay">${ico('i-redo')}</button></div></div>`}
+function planHTML(){const ms=approvedMeds();const cls=(S.final||S.mode)==='large-icons'?'large':(S.final||S.mode)==='simplified'?'simple':'';
+let body;if(S.mode==='simplified'||(S.final||'')==='simplified'){const i=Math.min(S.cur,ms.length-1);body=`<div class="plan">${planCard(ms[i],i)}</div><div class="ctl" style="margin-top:14px"><button data-a="prev" aria-label="previous" ${i===0?'disabled':''}>${ico('i-prev')}</button><button data-a="next" aria-label="next" ${i>=ms.length-1?'disabled':''}>${ico('i-next')}</button></div>`}else body=`<div class="plan">${ms.map(planCard).join('')}</div>`;
+return`<div class="${cls}" id="plan">${body}</div>`}
+/* ---- reminders ---- */
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function createReminders(){let nr=0,no=0;approvedMeds().forEach((m,i)=>{if(!m.slots.length||m.unres.slots)return;const days=(m.days&&!m.unres.days)?m.days:1;
+m.slots.forEach(s=>{const rid=`${S.rx.id}|${i}|${s}`;if(!S.rems.find(r=>r.id===rid)){S.rems.push({id:rid,med:i,slot:s,time:S.times[s],tz:TZ,enabled:true});nr++}
+const r=S.rems.find(r=>r.id===rid);for(let d=0;d<days;d++){const oid=rid+'|'+addDays(today(),d);if(!S.occ.find(o=>o.id===oid)){S.occ.push({id:oid,rid,med:i,slot:s,date:addDays(today(),d),time:r.time,status:'pending'});no++}}})});
+const sk=approvedMeds().filter(m=>!m.slots.length||m.unres.slots).map(m=>m.name||'unnamed medicine');S.msg=(nr||no?`Created ${nr} reminders and ${no} occurrences (duplicates skipped). Courses with unresolved duration get today only.`:'No reminders were created.')+(sk.length?` Skipped because the time of day is not confirmed: ${sk.join(', ')}. In Professional, tick the time slots shown on the prescription, then approve again.`:'');save()}
+function setStatus(id,st){const o=S.occ.find(o=>o.id===id);if(o){o.status=st;save();render()}}
+function showAlert(o){const m=S.rx.meds[o.med];$('#abox').innerHTML=`<div class="occ" style="--c:${COL[o.med%6]}">${ico('i-bell','style="width:80px;height:80px"')}<div class="pills">${pill(m,COL[o.med%6])}</div>${ico(SI[o.slot])}</div><div class="ctl"><button data-a="aspk" data-id="${o.id}">${ico('i-play')}</button><button data-a="adone" data-id="${o.id}">${ico('i-ok')}</button><button data-a="askip" data-id="${o.id}">${ico('i-no')}</button></div>`;$('#alert').style.display='flex';
+try{if(window.Notification&&Notification.permission==='granted')new Notification('DawaAI',{body:'Medication reminder'})}catch(e){}
+speak(script(m,o.med))}
+function tick(){if(!S.rx||S.rx.status!=='approved')return;const now=new Date(),t=today(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+for(const o of S.occ){const r=S.rems.find(r=>r.id===o.rid);if(o.status==='pending'&&r&&r.enabled&&o.date===t&&o.time<=hm&&!S.alerted[o.id]){S.alerted[o.id]=1;showAlert(o);break}}}
+setInterval(tick,20000);
+/* ---- views ---- */
+const TABS=[['upload','1 Upload'],['pro','2 Professional'],['plan','3 Patient plan'],['rem','4 Reminders'],['care','5 Adherence']];
+function imgTag(r){const s=r.img||r.prev;if(!s)return'<div class="note">The original image is not available (it is not kept after a reload). Please upload it again.</div>';return`<img class="prev" src="${s}" alt="Prescription" onerror="this.outerHTML='<div class=&quot;note&quot;>The image failed to load.</div>'">${r.img?'':'<p class="mu">Downscaled preview copy; the full original is not kept after a reload.</p>'}`}
+function ocrBox(r){return r.ocr!==null&&r.ocr!==undefined?`<pre>${esc(r.ocr)}</pre>`:r.ocrError?`<div class="err"><b>OCR failed:</b> ${esc(r.ocrError)}</div>`:'<p class="mu">Reading...</p>'}
+function banner(){return(S.storeWarn?'<div class="card err">Could not save to this browser (storage full or blocked). Your work will be lost on reload.</div>':'')+(S.msg?`<div class="note">${esc(S.msg)}</div>`:'')+(S.err?`<div class="card err">${esc(S.err)}</div>`:'')}
+function vUpload(){const r=S.rx;return`<div class="card"><h2>Upload prescription</h2><div class="note">Uploaded images are sent to your local server, which reads them with Gemini. The demo button uses synthetic data. Every result must be checked by the professional. Data is saved only in this browser.</div>
+<div class="row"><input type="file" id="file" accept="image/jpeg,image/png"><button class="pri" data-a="demo">Use synthetic demo prescription</button>${r?'<button data-a="reset" class="bad">Clear all</button>':''}</div></div>
+${r?`<div class="card"><h2>Preview${r.demo?' (synthetic)':''}</h2>${imgTag(r)}<p class="mu">Source: ${esc(r.source)}. Status: <b>${r.status}</b></p><h2>OCR output (preserved)</h2>${ocrBox(r)}<button class="pri" data-a="goPro">Send to professional verification</button></div>`:''}`}
+function vPro(){const r=S.rx;if(!r)return'<div class="card">Upload a prescription first.</div>';
+return`<div class="note">SIMULATED professional account (Dr. Demo). This does not verify real medical credentials. Patients cannot approve prescriptions here.</div>
+<div class="grid"><div class="card"><h2>Original image</h2>${imgTag(r)}</div><div class="card"><h2>OCR text</h2>${ocrBox(r)}</div></div>
+<div class="card"><h2>Extracted medicines <span class="mu">(status: ${r.status})</span></h2><div class="tbl"><table><tr><th>Name</th><th>Qty</th><th>Unit</th><th>Time slots</th><th>Food</th><th>Days</th><th>Unresolved</th><th>Conf.</th></tr>
+${r.meds.map((m,i)=>`<tr><td><input data-f="name" data-i="${i}" value="${esc(m.name)}" size="12"></td>
+<td><input type="number" min="0" data-f="qty" data-i="${i}" value="${m.qty??''}"></td>
+<td><select data-f="unit" data-i="${i}">${['','tablet','capsule'].map(u=>`<option ${m.unit===u?'selected':''} value="${u}">${u||'unknown'}</option>`).join('')}</select></td>
+<td><div class="cb">${SL.map(s=>`<label><input type="checkbox" data-f="slot" data-s="${s}" data-i="${i}" ${m.slots.includes(s)?'checked':''}>${s}</label>`).join('')}</div></td>
+<td><select data-f="food" data-i="${i}">${['','before','after'].map(u=>`<option ${(m.food||'')===u?'selected':''} value="${u}">${u||'unknown'}</option>`).join('')}</select></td>
+<td><input type="number" min="0" data-f="days" data-i="${i}" value="${m.days??''}"></td>
+<td><div class="cb">${['qty','slots','food','days'].map(k=>`<label><input type="checkbox" data-f="un" data-k="${k}" data-i="${i}" ${m.unres[k]?'checked':''}>${k}</label>`).join('')}</div></td><td>${Math.round((m.conf||0)*100)}%</td></tr>`).join('')}</table></div>
+<p class="mu">Unknown or unresolved fields are never filled in; they appear as a dashed "?" icon for the patient. Low confidence rows need your review.</p>
+<div class="row"><button data-a="addmed">Add medicine</button><button class="pri" data-a="approve">Approve</button><button class="bad" data-a="reject">Reject</button></div></div>`}
+function vPlan(){const r=S.rx;if(!r||r.status!=='approved')return'<div class="card">No approved prescription yet. A professional must approve it first.</div>';
+const lang=Object.entries({en:'English',hi:'हिन्दी',ta:'தமிழ்',mr:'मराठी'});
+return`<div class="card"><h2>Helper setup <span class="mu">(text is allowed here; the plan below has none)</span></h2>
+<div class="row"><b>Language</b>${lang.map(([k,n])=>`<button class="${S.lang===k?'on':''}" data-a="lang" data-v="${k}">${n}</button>`).join('')}</div>
+<div class="row" style="margin-top:8px"><b>View</b>${[['standard','Standard'],['large-icons','Large icons'],['simplified','Simplified']].map(([k,n])=>`<button class="${(S.final||S.mode)===k?'on':''}" data-a="mode" data-v="${k}">${n}</button>`).join('')}</div>
+<details style="margin-top:10px"><summary>Accessibility recommendation</summary><div class="row" style="margin-top:8px">
+<label>Icons <select data-fb="icon_visibility">${['clear','too_small','unclear'].map(v=>`<option ${S.fb.icon_visibility===v?'selected':''}>${v}</option>`)}</select></label>
+<label>Layout <select data-fb="layout_difficulty">${['comfortable','too_crowded','difficult_to_follow'].map(v=>`<option ${S.fb.layout_difficulty===v?'selected':''}>${v}</option>`)}</select></label>
+<button data-a="rec">Get recommendation</button></div>
+<p class="mu">Rule-based baseline, not a trained model; comprehension benefit is untested. Recommended: <b>${S.rec||'none yet'}</b> | Patient's final choice: <b>${S.final||'none yet'}</b>. Only the two answers above are used. Medication data is never changed.</p>
+${S.rec?`<button data-a="accept">Use recommendation</button>`:''}</details></div>
+<div class="row" style="margin-bottom:12px"><button class="pri" data-a="all" aria-label="play all" style="min-width:90px;min-height:70px">${ico('i-play','style="width:40px;height:40px"')}</button><button data-a="pause" aria-label="pause" style="min-width:90px;min-height:70px">${ico('i-pause','style="width:40px;height:40px"')}</button><button data-a="redoAll" aria-label="replay" style="min-width:90px;min-height:70px">${ico('i-redo','style="width:40px;height:40px"')}</button></div>${planHTML()}`}
+function vRem(){const r=S.rx;if(!r||r.status!=='approved')return'<div class="card">Reminders need an approved prescription.</div>';
+const sl=[...new Set(r.meds.flatMap(m=>m.unres.slots?[]:m.slots))];
+return`<div class="card"><h2>Reminder setup <span class="mu">(helper)</span></h2><p class="mu">Time zone: ${esc(TZ)}. Only confirmed schedule slots are used. These are in-app reminders: they fire only while this page is open. No background push notifications are implemented.</p>
+${sl.length?'':'<div class="note">No medicine has confirmed time slots, so no reminders can be made. Reminders are never guessed: open Professional, tick the time slots written on the prescription (morning, afternoon, evening, night), and approve again.</div>'}<div class="row">${SL.filter(s=>sl.includes(s)).map(s=>`<label>${s} <input type="time" data-t="${s}" value="${S.times[s]}"></label>`).join('')}</div>
+<div class="row" style="margin-top:8px"><button class="pri" data-a="mkrem">Create reminders</button><button data-a="perm">Allow browser notifications</button><button data-a="simdue">Simulate a due reminder</button></div>
+${S.rems.length?`<div class="tbl"><table><tr><th>Medicine</th><th>Slot</th><th>Time</th><th>On</th></tr>${S.rems.map(x=>`<tr><td>${esc(r.meds[x.med].name)}</td><td>${x.slot}</td><td>${x.time}</td><td><input type="checkbox" data-r="${x.id}" ${x.enabled?'checked':''}></td></tr>`).join('')}</table></div>`:''}</div>
+<h2 style="margin-left:4px">Today</h2>${S.occ.filter(o=>o.date===today()).sort((a,b)=>a.time.localeCompare(b.time)).map(o=>{const c=COL[o.med%6],m=r.meds[o.med];const st=o.status;
+return`<div class="occ ${st!=='pending'?'done':''}" style="--c:${c}"><div class="pills">${pill(m,c)}</div>${ico(SI[o.slot])}${ico(st==='completed'?'i-ok':st==='skipped'?'i-no':'i-clock')}<div class="ctl"><button data-a="done" data-id="${o.id}" aria-label="done">${ico('i-ok')}</button><button data-a="skip" data-id="${o.id}" aria-label="skip">${ico('i-no')}</button></div></div>`}).join('')||'<div class="mu">No reminders yet.</div>'}`}
+function vCare(){const o=S.occ,c=x=>o.filter(a=>a.status===x).length,tot=o.length,pc=tot?Math.round(100*c('completed')/tot):0;const r=S.rx;
+return`<div class="card"><h2>Adherence dashboard</h2><div class="note">Shows records only. It gives no medical advice about missed doses.</div>
+<div class="row"><b>Scheduled ${tot}</b><b class="okc">Completed ${c('completed')}</b><b>Skipped ${c('skipped')}</b><b>Pending ${c('pending')}</b></div>
+<p>Overall completion: <b>${pc}%</b></p><div class="bar"><i style="width:${pc}%"></i></div></div>
+${r?`<div class="card"><h2>Per medicine</h2><div class="tbl"><table><tr><th>Medicine</th><th>Done</th><th>Skipped</th><th>Pending</th></tr>${r.meds.map((m,i)=>{const a=o.filter(x=>x.med===i);const k=s=>a.filter(x=>x.status===s).length;return a.length?`<tr><td>${esc(m.name)}</td><td>${k('completed')}</td><td>${k('skipped')}</td><td>${k('pending')}</td></tr>`:''}).join('')}</table></div></div>
+<div class="card"><h2>Accessibility records</h2><p class="mu">Recommendation: ${S.rec||'-'} | Final selection: ${S.final||'-'} | Feedback: ${esc(JSON.stringify(S.fb))}</p></div>`:''}`}
+function render(){$('#nav').innerHTML=TABS.map(([k,n])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${n}</button>`).join('');
+const v={upload:vUpload,pro:vPro,plan:vPlan,rem:vRem,care:vCare}[S.tab]();$('#app').innerHTML=banner()+v;S.msg='';S.err=''}
+/* ---- events ---- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,ms=approvedMeds();
+if(a==='tab'){S.tab=b.dataset.v}
+else if(a==='demo'){process(demoImg(),true)}
+else if(a==='reset'){speechSynthesis.cancel();Object.assign(S,{rx:null,rems:[],occ:[],rec:null,final:null,cur:0,alerted:{}});save()}
+else if(a==='goPro'){S.tab='pro'}
+else if(a==='addmed'){S.rx.meds.push({name:'',qty:null,unit:null,slots:[],food:null,days:null,unres:{qty:1,slots:1,food:1,days:1},conf:0});S.rx.status='pending';save()}
+else if(a==='approve'){const bad=S.rx.meds.find(m=>!m.name.trim());if(bad||!S.rx.meds.length){S.err='Add at least one medicine, and give every medicine a name, before approval.'}else{S.rx.status='approved';S.rx.verifiedBy='Simulated professional (Dr. Demo)';S.msg='Approved by simulated professional. '+S.rx.meds.reduce((a,m)=>a+['qty','slots','food','days'].filter(k=>m.unres[k]||m[k]===null||m[k]===''||(Array.isArray(m[k])&&!m[k].length)).length,0)+' unresolved field(s) show a dashed ? icon. If the prescription states them, edit them in Professional and approve again.';S.tab='plan'}save()}
+else if(a==='reject'){S.rx.status='rejected';S.rems=[];S.occ=[];S.msg='Prescription rejected. No plan or reminders will be created.';save()}
+else if(a==='lang'){S.lang=b.dataset.v;save()}
+else if(a==='mode'){S.mode=b.dataset.v;S.final=b.dataset.v;S.cur=0;save()}
+else if(a==='rec'){S.rec=recommend(S.fb);S.msg='Baseline recommendation: '+S.rec;save()}
+else if(a==='accept'){S.final=S.rec;S.mode=S.rec;S.cur=0;save()}
+else if(a==='spk'||a==='redo'){speak(script(ms[i],i));return render()}
+else if(a==='all'||a==='redoAll'){speak(schedule(ms));return render()}
+else if(a==='pause'){if(speechSynthesis.paused){speechSynthesis.resume()}else speechSynthesis.pause();return}
+else if(a==='prev'){S.cur=Math.max(0,S.cur-1)}else if(a==='next'){S.cur=Math.min(ms.length-1,S.cur+1)}
+else if(a==='mkrem'){createReminders()}
+else if(a==='perm'){if(window.Notification)Notification.requestPermission().then(p=>{S.msg='Notification permission: '+p+' (works only while the app is open)';render()});else S.err='Notifications are not supported here.'}
+else if(a==='simdue'){const o=S.occ.find(o=>o.status==='pending');if(o)return showAlert(o);S.err='No pending reminders. Create reminders first.'}
+else if(a==='done'){return setStatus(b.dataset.id,'completed')}else if(a==='skip'){return setStatus(b.dataset.id,'skipped')}
+else if(a==='aspk'){const o=S.occ.find(o=>o.id===b.dataset.id);return speak(script(S.rx.meds[o.med],o.med))}
+else if(a==='adone'||a==='askip'){$('#alert').style.display='none';speechSynthesis.cancel();return setStatus(b.dataset.id,a==='adone'?'completed':'skipped')}
+render()});
+document.addEventListener('change',e=>{const t=e.target;
+if(t.id==='file')return fileSel(t.files[0]);
+if(t.dataset.f){const m=S.rx.meds[+t.dataset.i],f=t.dataset.f;
+if(f==='name')m.name=t.value;else if(f==='qty')m.qty=t.value===''?null:+t.value;else if(f==='days')m.days=t.value===''?null:+t.value;else if(f==='unit')m.unit=t.value||null;else if(f==='food')m.food=t.value||null;
+else if(f==='slot'){const s=t.dataset.s;m.slots=t.checked?[...new Set([...m.slots,s])]:m.slots.filter(x=>x!==s)}
+else if(f==='un'){if(t.checked)m.unres[t.dataset.k]=1;else delete m.unres[t.dataset.k]}
+S.rx.status='pending';save();return}
+if(t.dataset.fb){S.fb[t.dataset.fb]=t.value;save();return}
+if(t.dataset.t){S.times[t.dataset.t]=t.value;save();return}
+if(t.dataset.r){const r=S.rems.find(r=>r.id===t.dataset.r);r.enabled=t.checked;save()}});
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+render();
+</script></body></html>
