@@ -7,7 +7,9 @@ from fastapi import FastAPI, UploadFile, File, HTTPException, Header
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from backend import database
+from backend.ocr_processing import extract_prescription_text
 from backend.schemas import VerificationRequest, ReminderRequest, StatusRequest, AccessibilityFeedback
 from backend.services.recommendation_service import recommend_presentation_mode
 
@@ -16,7 +18,7 @@ ADAPTION=ROOT/"adaption-testing"
 sys.path.insert(0,str(ADAPTION))
 from reminder_engine import generate_occurrences, update_occurrence_status, ReminderValidationError
 
-app=FastAPI(title="DawaAI Demo API",version="1.0.0",description="Local demonstration. Professional sign-in and external AI providers are not configured.")
+app=FastAPI(title="DawaAI Demo API",version="1.0.0",description="Local demonstration. OCR is best-effort; professional sign-in and Gemini are not configured.")
 app.add_middleware(CORSMiddleware,allow_origins=["http://localhost:5173","http://127.0.0.1:5173"],allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
 DATA_DIR=Path(os.getenv("DAWAAI_DATA_DIR", ROOT/"backend"/"data"))
 UPLOADS=Path(os.getenv("DAWAAI_UPLOAD_DIR", DATA_DIR/"uploads"))
@@ -37,11 +39,14 @@ def now(): return datetime.now(timezone.utc).isoformat()
 def safe_prescription(record):
     result=dict(record); result.pop("image_path",None); return result
 
+def extraction_status(ocr):
+    return "completed" if ocr.text and ocr.confidence is not None and ocr.confidence >= 0.65 else "needs_review"
+
 def require_demo_professional(value):
     if value != "true": raise HTTPException(403,"Demo verification requires X-Demo-Professional: true. This is not real professional authentication.")
 
 @app.get("/health")
-def health(): return {"status":"ok","storage":"local-sqlite-demo","ocr":"unavailable-unless-configured","gemini":"unavailable-unless-configured","professional_auth":"simulated-demo-only","push_notifications":"not-configured"}
+def health(): return {"status":"ok","storage":"local-sqlite-demo","ocr":"local-tesseract-best-effort","gemini":"not-configured-professional-structuring-required","professional_auth":"simulated-demo-only","push_notifications":"not-configured"}
 
 @app.get("/prescriptions")
 def prescriptions(): return [safe_prescription(r) for r in database.list_prescriptions()]
@@ -53,8 +58,22 @@ async def upload_prescription(file: UploadFile=File(...)):
     if not contents or len(contents)>8*1024*1024: raise HTTPException(400,"Image must be non-empty and no larger than 8 MB.")
     ext=".png" if file.content_type=="image/png" else ".jpg"
     pid="rx_"+uuid.uuid4().hex[:12]; path=UPLOADS/(pid+ext); path.write_bytes(contents)
-    record={"prescription_id":pid,"patient_id":None,"prescription_image":"/uploads/"+path.name,"extracted_text":"","extraction_status":"needs_review","verification_status":"pending","reviewed_by":None,"reviewer_role":None,"reviewed_at":None,"review_notes":"OCR is unavailable in this local demo; no prescription details were inferred.","medicines":[],"created_at":now(),"updated_at":now(),"image_path":str(path),"demo":True}
+    ocr=await run_in_threadpool(extract_prescription_text,contents)
+    record={"prescription_id":pid,"patient_id":None,"prescription_image":"/uploads/"+path.name,"extracted_text":ocr.text,"extraction_status":extraction_status(ocr),"verification_status":"pending","reviewed_by":None,"reviewer_role":None,"reviewed_at":None,"review_notes":ocr.message,"medicines":[],"created_at":now(),"updated_at":now(),"image_path":str(path),"demo":True}
     database.save_prescription(record); return safe_prescription(record)
+
+@app.post("/prescriptions/{prescription_id}/extract")
+async def extract_existing_prescription(prescription_id:str):
+    """Run local OCR again; the output remains pending professional review."""
+    item=database.get_prescription(prescription_id)
+    if not item: raise HTTPException(404,"Prescription not found")
+    if item["verification_status"]=="approved": raise HTTPException(409,"Approved prescriptions cannot be re-extracted; create a new review record instead.")
+    image_path=item.get("image_path")
+    if not image_path or not Path(image_path).is_file(): raise HTTPException(404,"Prescription image is unavailable")
+    ocr=await run_in_threadpool(extract_prescription_text,Path(image_path).read_bytes())
+    item.update({"extracted_text":ocr.text,"extraction_status":extraction_status(ocr),"review_notes":ocr.message,"updated_at":now()})
+    database.save_prescription(item)
+    return safe_prescription(item)
 
 @app.post("/demo/prescription",status_code=201)
 def create_demo_prescription():

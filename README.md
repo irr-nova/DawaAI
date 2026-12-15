@@ -13,6 +13,8 @@ pip install -r backend/requirements.txt
 uvicorn backend.main:app --reload
 ```
 
+Install the Tesseract OCR system executable separately and make it available on `PATH` (the Render Docker image installs it for you). The local OCR language defaults to English; set `DAWAAI_OCR_LANGUAGE` to an installed Tesseract language code if needed.
+
 Frontend (Node.js):
 
 ```powershell
@@ -25,16 +27,17 @@ Open http://localhost:5173. API docs are at http://localhost:8000/docs. Local SQ
 
 ## Demo flow
 
-1. Use **Start synthetic demo** or upload an image.
-2. For image uploads, no OCR is configured in the local fallback; the image remains pending and no medicine is fabricated.
-3. Synthetic demo data is clearly labelled. The review interface uses a simulated reviewer header, not real authentication.
-4. Approve the synthetic sample to see the visual-only patient plan; switch modes, select spoken language, and use browser speech synthesis.
-5. Configure/acknowledge reminders and review the caregiver adherence summary.
+1. Use **Start synthetic demo** or upload a JPG/PNG image.
+2. Image uploads are preprocessed with OpenCV and read with local Tesseract OCR. OCR text is unverified and is never treated as approved medication data.
+3. In the professional review screen, inspect the original image and OCR text, enter or correct structured medicine fields, and confirm each medicine against the source. Unknown fields remain blank; only the simulated professional can approve.
+4. Approve a reviewed prescription to see the text-free visual patient plan; switch modes, select spoken language, and use browser speech synthesis.
+5. Configure and acknowledge reminders, then review the caregiver adherence summary.
 
 ## Honest limitations
 
 - SQLite is local persistence; Supabase is not configured.
-- OCR and Gemini extraction are unavailable unless separately configured; uploads remain pending review.
+- Local Tesseract OCR is best-effort and supports printed text better than handwriting. It only transcribes; it does not automatically determine medicine fields. Gemini is not configured, so structured fields are entered/confirmed by the simulated professional.
+- OCR confidence and recognition quality vary with image quality and handwriting. Every field must be checked against the source image; unclear details must stay unresolved.
 - Reviewer access is a demo-only switch, not healthcare credential verification.
 - Browser speech synthesis is used; audio files are not generated.
 - Reminder occurrences are persisted locally. There is no background push delivery; the caregiver interface is an in-app demonstration.
