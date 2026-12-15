@@ -1,5 +1,5 @@
 import React,{useEffect,useState}from'react';
-const API=import.meta.env.VITE_API_URL||'http://localhost:8000';
+const API=import.meta.env.VITE_API_URL||'';
 const slots={morning:'☀️',afternoon:'🌤️',evening:'🌇',night:'🌙',other:'◉'};const food={before_food:'🍽️⬅️',after_food:'🍽️✓',with_food:'🍲',empty_stomach:'⭕',not_specified:'❔',unclear:'❔'};
 async function call(path,opts={}){const r=await fetch(API+path,opts);const j=await r.json();if(!r.ok)throw Error(j.detail||'Request failed');return j}
 export default function App(){const[page,setPage]=useState('home'),[items,setItems]=useState([]),[selected,setSelected]=useState(null),[plan,setPlan]=useState(null),[mode,setMode]=useState('standard'),[language,setLanguage]=useState('en'),[reminders,setReminders]=useState([]),[occurrences,setOccurrences]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[upload,setUpload]=useState(null),[feedback,setFeedback]=useState({icon_visibility:'clear',layout_difficulty:'comfortable'}),[reminderTime,setReminderTime]=useState('08:00');
