@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "DawaAI Prescription Schema",
-  "description": "Standard structure for prescription information extracted from a doctor's prescription and reviewed before use.",
+  "description": "Structure for prescription information extracted from a doctor's prescription and reviewed by an authorized healthcare professional before use.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,17 +17,11 @@
       "description": "Unique identifier for the prescription."
     },
     "patient_id": {
-      "type": [
-        "string",
-        "null"
-      ],
+      "type": ["string", "null"],
       "description": "Optional patient identifier."
     },
     "prescription_image": {
-      "type": [
-        "string",
-        "null"
-      ],
+      "type": ["string", "null"],
       "description": "Reference to the uploaded prescription image."
     },
     "extracted_text": {
@@ -54,24 +48,25 @@
       ]
     },
     "reviewed_by": {
-      "type": [
-        "string",
-        "null"
+      "type": ["string", "null"],
+      "description": "Identifier of the healthcare professional who reviewed the prescription."
+    },
+    "reviewer_role": {
+      "type": ["string", "null"],
+      "enum": [
+        "physician",
+        "pharmacist",
+        null
       ],
-      "description": "Identifier of the caregiver or qualified professional who reviewed the prescription."
+      "description": "Professional role of the reviewer. A trusted helper or ordinary caregiver is not a reviewer role."
     },
     "reviewed_at": {
-      "type": [
-        "string",
-        "null"
-      ],
+      "type": ["string", "null"],
       "format": "date-time"
     },
     "review_notes": {
-      "type": [
-        "string",
-        "null"
-      ]
+      "type": ["string", "null"],
+      "description": "Notes from the professional review or clarification."
     },
     "medicines": {
       "type": "array",
@@ -80,17 +75,11 @@
       }
     },
     "created_at": {
-      "type": [
-        "string",
-        "null"
-      ],
+      "type": ["string", "null"],
       "format": "date-time"
     },
     "updated_at": {
-      "type": [
-        "string",
-        "null"
-      ],
+      "type": ["string", "null"],
       "format": "date-time"
     }
   },
@@ -117,35 +106,23 @@
           "type": "string"
         },
         "name": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": ["string", "null"]
         },
         "strength": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "description": "Medicine strength exactly as prescribed, if available."
         },
         "dosage": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "description": "Prescribed amount per administration, without making assumptions."
         },
         "frequency": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "description": "Frequency exactly as prescribed, such as twice daily or once daily."
         },
         "time_slots": {
           "type": "array",
-          "description": "Broad medication periods explicitly prescribed or confirmed during caregiver/professional review. These are not exact clock times.",
+          "description": "Broad medication periods explicitly prescribed or confirmed by an authorized healthcare professional. These are not exact clock times.",
           "items": {
             "type": "string",
             "enum": [
@@ -159,11 +136,8 @@
           "uniqueItems": true
         },
         "time_instructions": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "Additional timing instructions from the prescription. Do not convert these into assumed clock times."
+          "type": ["string", "null"],
+          "description": "Additional timing instructions from the prescription or professional clarification. Do not convert these into assumed clock times."
         },
         "food_instruction": {
           "type": "string",
@@ -185,10 +159,7 @@
           ],
           "properties": {
             "value": {
-              "type": [
-                "number",
-                "null"
-              ],
+              "type": ["number", "null"],
               "exclusiveMinimum": 0
             },
             "unit": {
@@ -205,10 +176,7 @@
           }
         },
         "route": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "description": "Route of administration exactly as prescribed."
         },
         "source_text": {
@@ -216,10 +184,7 @@
           "description": "Original prescription text corresponding to this medicine."
         },
         "confidence": {
-          "type": [
-            "number",
-            "null"
-          ],
+          "type": ["number", "null"],
           "minimum": 0,
           "maximum": 1,
           "description": "Overall extraction confidence."
@@ -229,7 +194,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Fields requiring manual review or clarification."
+          "description": "Fields requiring professional review or clarification."
         }
       }
     }

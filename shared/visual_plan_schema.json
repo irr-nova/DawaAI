@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "DawaAI Visual Medication Plan Schema",
-  "description": "Structure for generating a text-free visual medication plan from an approved prescription.",
+  "description": "Structure for generating a text-free visual medication plan from a professionally approved prescription.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -41,13 +41,10 @@
     "reminders_enabled": {
       "type": "boolean",
       "default": false,
-      "description": "Whether in-app, time-slot-based reminders are enabled for this plan. This does not imply exact-time or push notifications."
+      "description": "Whether reminder configurations are enabled for this plan. Actual notification schedules and delivery status are maintained by the reminder and notification APIs."
     },
     "created_at": {
-      "type": [
-        "string",
-        "null"
-      ],
+      "type": ["string", "null"],
       "format": "date-time"
     }
   },
@@ -69,10 +66,7 @@
           "description": "References the medicine in the approved prescription."
         },
         "medicine_image": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "description": "Verified medicine package image or approved visual representation."
         },
         "dosage_visual": {
@@ -88,18 +82,12 @@
               "description": "Visual identifier for the dosage representation."
             },
             "quantity": {
-              "type": [
-                "number",
-                "null"
-              ],
+              "type": ["number", "null"],
               "exclusiveMinimum": 0
             },
             "unit": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "Dosage unit, such as tablet, capsule or ml."
+              "type": ["string", "null"],
+              "description": "Dosage unit, such as tablet, capsule or ml. Include only when supported by approved information."
             }
           }
         },
@@ -124,14 +112,8 @@
                 ]
               },
               "icon": {
-                "type": "string"
-              },
-              "time": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "description": "Optional exact clock time. Include only if explicitly prescribed or confirmed; do not infer it from a broad time slot."
+                "type": "string",
+                "description": "Visual representation of the confirmed medication period."
               }
             }
           }
@@ -166,23 +148,17 @@
               ]
             },
             "audio_url": {
-              "type": [
-                "string",
-                "null"
-              ]
+              "type": ["string", "null"]
             },
             "text": {
-              "type": [
-                "string",
-                "null"
-              ],
-              "description": "Internal spoken script. Must never be rendered as text in the patient-facing plan."
+              "type": ["string", "null"],
+              "description": "Internal spoken script. Must never be rendered as written text in the patient-facing plan."
             }
           }
         },
         "reminders": {
           "type": "array",
-          "description": "Optional references to in-app reminders for this medicine. Status is maintained by the reminder API, not by the visual plan.",
+          "description": "References to reminder configurations for this medicine. Notification time, recurrence, delivery and occurrence status are maintained by the reminder and notification APIs.",
           "items": {
             "type": "object",
             "additionalProperties": false,
