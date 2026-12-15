@@ -1,0 +1,109 @@
+/* Main visual plan container */
+.visual-plan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+  width: 100%;
+  padding: 20px 0;
+}
+
+/* Individual medicine card */
+.medicine-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  min-height: 260px;
+  padding: 28px;
+  background: #ffffff;
+  border: 1px solid #e5ebe8;
+  border-radius: 18px;
+  box-shadow: 0 4px 16px rgba(20, 60, 45, 0.05);
+}
+
+/* Medicine illustration */
+.medicine-image {
+  width: 110px;
+  height: 110px;
+  object-fit: contain;
+}
+
+/* Dosage, time and food icons */
+.visual-icon {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.dosage-section,
+.food-section,
+.time-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* Presentation modes */
+.visual-plan.large-icons .visual-icon {
+  width: 90px;
+  height: 90px;
+}
+
+.visual-plan.large-icons .medicine-image {
+  width: 140px;
+  height: 140px;
+}
+
+.visual-plan.simplified {
+  grid-template-columns: 1fr;
+}
+
+.visual-plan.simplified .medicine-card {
+  min-height: 350px;
+  gap: 32px;
+}
+
+.visual-plan.simplified .visual-icon {
+  width: 90px;
+  height: 90px;
+}
+
+/* Simplified mode navigation */
+.simplified-navigation {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  grid-column: 1 / -1;
+}
+
+.simplified-navigation button {
+  width: 48px;
+  height: 48px;
+  border: none;
+  border-radius: 50%;
+  background: #145c48;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.simplified-navigation button:hover {
+  background: #0e4637;
+}
+
+.medicine-card audio {
+  width: 100%;
+  max-width: 280px;
+}
+
+@media (max-width: 600px) {
+  .visual-plan {
+    grid-template-columns: 1fr;
+  }
+
+  .medicine-card {
+    padding: 20px;
+  }
+}
