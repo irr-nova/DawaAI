@@ -1,59 +1,33 @@
 
 import VisualPlan from './components/VisualPlan'
+import { createVisualPlan } from '../../visual-voice/services/visualMapper.js'
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
 
+// Synthetic prescription for testing Member 4's visual mapper.
+// This is NOT a real prescription or actual professional approval.
+const demoPrescription = {
+  prescription_id: 'DEMO-RX-01',
+  verification_status: 'approved',
+  medicines: [
+    {
+      medicine_id: 'DEMO-MED-01',
+      time_slots: ['other'],
+      food_instruction: 'not_specified',
+    },
+    {
+      medicine_id: 'DEMO-MED-02',
+      time_slots: ['other'],
+      food_instruction: 'not_specified',
+    },
+  ],
+}
+
+// Generate the visual plan using Member 4's mapper.
+const demoVisualPlan = createVisualPlan(demoPrescription, 'en')
+
 function App() {
   const [presentationMode, setPresentationMode] = useState('standard')
-
-  const demoVisualPlan = {
-    plan_id: 'DEMO-PLAN-01',
-    prescription_id: 'DEMO-RX-01',
-    verification_status: 'approved',
-    language: 'en',
-    medicines: [
-      {
-        medicine_id: 'DEMO-MED-01',
-        medicine_image: 'assets/icons/medicine/generic-medicine.svg',
-        dosage_visual: {
-          icon: 'assets/icons/dosage/dosage-unknown.svg',
-          quantity: null,
-        },
-        time_slots: [
-          {
-            slot: 'other',
-            icon: 'assets/icons/time/clock.svg',
-          },
-        ],
-        food_visual: 'not_specified',
-        audio_instruction: {
-          language: 'en',
-          audio_url: null,
-          text: '',
-        },
-      },
-      {
-        medicine_id: 'DEMO-MED-02',
-        medicine_image: 'assets/icons/medicine/generic-medicine.svg',
-        dosage_visual: {
-          icon: 'assets/icons/dosage/dosage-unknown.svg',
-          quantity: null,
-        },
-        time_slots: [
-          {
-            slot: 'other',
-            icon: 'assets/icons/time/clock.svg',
-          },
-        ],
-        food_visual: 'not_specified',
-        audio_instruction: {
-          language: 'en',
-          audio_url: null,
-          text: '',
-        },
-      },
-    ],
-  }
 
   const [selectedFile, setSelectedFile] = useState(null)
   const [error, setError] = useState('')
@@ -587,9 +561,9 @@ function App() {
             <div className="review-notice">
               <h3>Demonstration preview</h3>
               <p>
-                These are generic placeholder visuals, not an actual
-                prescription or approved patient medication plan.
-                No dosage or medication instructions are being provided.
+                These are generic placeholder visuals generated
+                from synthetic data for UI testing only.
+                This is not an actual patient medication plan.
               </p>
             </div>
 
