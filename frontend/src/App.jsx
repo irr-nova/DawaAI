@@ -23,8 +23,21 @@ const demoPrescription = {
   ],
 }
 
-// Generate the visual plan using Member 4's mapper.
 const demoVisualPlan = createVisualPlan(demoPrescription, 'en')
+
+// Synthetic medicine data for reminder UI testing only.
+const demoReminderMedicines = [
+  {
+    id: 'DEMO-MED-01',
+    name: 'Demo Medicine 1',
+    slots: ['other'],
+  },
+  {
+    id: 'DEMO-MED-02',
+    name: 'Demo Medicine 2',
+    slots: ['other'],
+  },
+]
 
 function App() {
   const [presentationMode, setPresentationMode] = useState('standard')
@@ -42,6 +55,12 @@ function App() {
   const [finalSelectedMode, setFinalSelectedMode] = useState('')
   const [recommendationAccepted, setRecommendationAccepted] = useState(null)
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false)
+
+  // Reminder configuration demo state
+  const [reminderMedicineId, setReminderMedicineId] = useState('DEMO-MED-01')
+  const [reminderSlot, setReminderSlot] = useState('other')
+  const [notificationTime, setNotificationTime] = useState('')
+  const [demoReminders, setDemoReminders] = useState([])
 
   const fileInputRef = useRef(null)
 
@@ -141,6 +160,50 @@ function App() {
   function handleConfirmPresentation() {
     setPresentationMode(finalSelectedMode)
     setFeedbackSubmitted(true)
+  }
+
+  // Find selected reminder medicine
+  const selectedReminderMedicine = demoReminderMedicines.find(
+    (medicine) => medicine.id === reminderMedicineId
+  )
+
+  // Add reminder to temporary frontend state
+  function handleAddReminder(event) {
+    event.preventDefault()
+
+    if (!selectedReminderMedicine || !notificationTime) return
+
+    setDemoReminders((current) => [
+      ...current,
+      {
+        id: `${Date.now()}-${current.length}`,
+        medicineId: reminderMedicineId,
+        medicineName: selectedReminderMedicine.name,
+        slot: reminderSlot,
+        notificationTime,
+        enabled: true,
+      },
+    ])
+
+    setNotificationTime('')
+  }
+
+  // Enable or disable a reminder
+  function handleToggleReminder(id) {
+    setDemoReminders((current) =>
+      current.map((reminder) =>
+        reminder.id === id
+          ? { ...reminder, enabled: !reminder.enabled }
+          : reminder
+      )
+    )
+  }
+
+  // Remove a temporary demo reminder
+  function handleDeleteReminder(id) {
+    setDemoReminders((current) =>
+      current.filter((reminder) => reminder.id !== id)
+    )
   }
 
   return (
@@ -591,14 +654,126 @@ function App() {
 
         {/* REMINDERS PAGE */}
         {activePage === 'Reminders' && (
-          <section className="page-section">
+          <section className="page-section reminder-page">
 
-            <p className="eyebrow">MEDICATION SCHEDULE</p>
-            <h2>Reminders</h2>
+            <div className="page-heading">
+              <div>
+                <p className="eyebrow">MEDICATION SCHEDULE</p>
+                <h2>Reminders</h2>
+                <p>Configure your preferred medication notification times.</p>
+              </div>
 
-            <p>
-              Patient reminder settings and acknowledgements will appear here.
-            </p>
+              <span className="demo-label">DEMO MODE</span>
+            </div>
+
+            <div className="reminder-demo-notice">
+              <strong>Demonstration only</strong>
+              <p>
+                Reminder settings are temporary. They are not saved
+                to a database or sent as actual notifications.
+              </p>
+            </div>
+
+            <form className="reminder-form" onSubmit={handleAddReminder}>
+
+              <h3>Set a medication reminder</h3>
+
+              <label htmlFor="reminder-medicine">Medicine</label>
+              <select
+                id="reminder-medicine"
+                value={reminderMedicineId}
+                onChange={(event) => {
+                  setReminderMedicineId(event.target.value)
+                  setReminderSlot('other')
+                }}
+              >
+                {demoReminderMedicines.map((medicine) => (
+                  <option key={medicine.id} value={medicine.id}>
+                    {medicine.name}
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="reminder-slot">Prescribed period</label>
+              <select
+                id="reminder-slot"
+                value={reminderSlot}
+                onChange={(event) => setReminderSlot(event.target.value)}
+              >
+                {selectedReminderMedicine?.slots.map((slot) => (
+                  <option key={slot} value={slot}>
+                    {slot === 'other' ? 'Other / as specified' : slot}
+                  </option>
+                ))}
+              </select>
+
+              <label htmlFor="notification-time">
+                Your preferred notification time
+              </label>
+              <input
+                id="notification-time"
+                type="time"
+                value={notificationTime}
+                onChange={(event) => setNotificationTime(event.target.value)}
+                required
+              />
+
+              <button type="submit" className="reminder-submit">
+                + Add reminder
+              </button>
+
+            </form>
+
+            <div className="reminder-list">
+              <h3>Your reminders</h3>
+
+              {demoReminders.length === 0 ? (
+                <p className="reminder-empty">
+                  No reminders configured yet.
+                </p>
+              ) : (
+                demoReminders.map((reminder) => (
+                  <article className="reminder-card" key={reminder.id}>
+
+                    <div className="reminder-card-info">
+                      <h4>{reminder.medicineName}</h4>
+                      <p>Prescribed period: {reminder.slot}</p>
+                      <strong>{reminder.notificationTime}</strong>
+                      <span className={reminder.enabled ? 'reminder-enabled' : 'reminder-disabled'}>
+                        {reminder.enabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </div>
+
+                    <div className="reminder-actions">
+                      <button
+                        type="button"
+                        className="reminder-toggle"
+                        onClick={() => handleToggleReminder(reminder.id)}
+                      >
+                        {reminder.enabled ? 'Disable' : 'Enable'}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="reminder-delete"
+                        onClick={() => handleDeleteReminder(reminder.id)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+
+                  </article>
+                ))
+              )}
+            </div>
+
+            <div className="reminder-history">
+              <h3>Reminder acknowledgements</h3>
+              <p>
+                Completed, skipped and pending reminder history
+                will appear here after backend integration.
+              </p>
+            </div>
 
           </section>
         )}
@@ -793,26 +968,13 @@ function App() {
                   <div className="feedback-success">
                     <h3>Selection recorded in this demo!</h3>
 
-                    <p>
-                      Icon visibility: {iconVisibility}
-                    </p>
-
-                    <p>
-                      Layout difficulty: {layoutDifficulty}
-                    </p>
-
-                    <p>
-                      Recommended mode: {modelRecommendedMode}
-                    </p>
-
-                    <p>
-                      Final selected mode: {finalSelectedMode}
-                    </p>
-
+                    <p>Icon visibility: {iconVisibility}</p>
+                    <p>Layout difficulty: {layoutDifficulty}</p>
+                    <p>Recommended mode: {modelRecommendedMode}</p>
+                    <p>Final selected mode: {finalSelectedMode}</p>
                     <p>
                       Recommendation accepted: {recommendationAccepted ? 'Yes' : 'No'}
                     </p>
-
                     <p>
                       Patient Plans preview updated to: {presentationMode}
                     </p>
