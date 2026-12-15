@@ -1,0 +1,27 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 64 64"
+     width="64"
+     height="64"
+     fill="none">
+
+  <g transform="rotate(-35 32 32)">
+    <rect x="12" y="21"
+          width="40" height="22"
+          rx="11"
+          fill="#DCEBFF"
+          stroke="#2563EB"
+          stroke-width="2.5"/>
+
+    <path d="M32 21 V43"
+          stroke="#2563EB"
+          stroke-width="2.5"/>
+
+    <path d="M32 22
+             H41
+             A10 10 0 0 1 41 42
+             H32 Z"
+          fill="#93C5FD"/>
+  </g>
+
+</svg>
