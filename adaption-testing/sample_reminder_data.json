@@ -1,0 +1,100 @@
+{
+  "valid_cases": [
+    {
+      "prescription_id": "rx_synthetic_001",
+      "medicine_id": "med_synthetic_001",
+      "verification_status": "approved",
+      "schedule": {
+        "type": "daily_slots",
+        "confirmed_slots": ["morning"],
+        "start_date": "2026-12-15",
+        "end_date": "2026-12-17"
+      },
+      "reminders": [
+        {
+          "reminder_id": "rem_synthetic_001",
+          "slot": "morning",
+          "notification_time": "08:00",
+          "timezone": "Asia/Kolkata",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "prescription_id": "rx_synthetic_002",
+      "medicine_id": "med_synthetic_002",
+      "verification_status": "approved",
+      "schedule": {
+        "type": "daily_slots",
+        "confirmed_slots": ["morning", "night"],
+        "start_date": "2026-12-15",
+        "end_date": "2026-12-16"
+      },
+      "reminders": [
+        {
+          "reminder_id": "rem_synthetic_002_morning",
+          "slot": "morning",
+          "notification_time": "08:00",
+          "timezone": "Asia/Kolkata",
+          "enabled": true
+        },
+        {
+          "reminder_id": "rem_synthetic_002_night",
+          "slot": "night",
+          "notification_time": "20:00",
+          "timezone": "Asia/Kolkata",
+          "enabled": true
+        },
+        {
+          "reminder_id": "rem_synthetic_002_disabled",
+          "slot": "night",
+          "notification_time": "21:00",
+          "timezone": "Asia/Kolkata",
+          "enabled": false
+        }
+      ]
+    }
+  ],
+  "invalid_cases": {
+    "unapproved": {
+      "prescription_id": "rx_synthetic_unapproved",
+      "medicine_id": "med_synthetic_unapproved",
+      "verification_status": "pending",
+      "schedule": {
+        "type": "daily_slots",
+        "confirmed_slots": ["morning"],
+        "start_date": "2026-12-15",
+        "end_date": "2026-12-16"
+      },
+      "reminders": [
+        {
+          "reminder_id": "rem_synthetic_unapproved",
+          "slot": "morning",
+          "notification_time": "08:00",
+          "timezone": "Asia/Kolkata",
+          "enabled": true
+        }
+      ]
+    },
+    "invalid_slot": {
+      "prescription_id": "rx_synthetic_invalid_slot",
+      "medicine_id": "med_synthetic_invalid_slot",
+      "verification_status": "approved",
+      "schedule": {
+        "type": "daily_slots",
+        "confirmed_slots": ["morning"],
+        "start_date": "2026-12-15",
+        "end_date": "2026-12-16"
+      },
+      "reminders": [
+        {
+          "reminder_id": "rem_synthetic_invalid_slot",
+          "slot": "as_needed",
+          "notification_time": "08:00",
+          "timezone": "Asia/Kolkata",
+          "enabled": true
+        }
+      ]
+    }
+  }
+}
